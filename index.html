@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base href="https://ai-image-generator.example.com/"><title>Interactive Notes App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  header {
+    background-color: rgba(0, 0, 0, 0.5);
+    width: 100%;
+    padding: 1rem;
+    text-align: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  }
+  h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+  }
+  main {
+    max-width: 800px;
+    width: 90%;
+    padding: 2rem;
+    box-sizing: border-box;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #new-note-section {
+    width: 100%;
+    margin-bottom: 30px;
+    padding: 15px;
+    border: 1px solid rgba(0, 188, 212, 0.5);
+    border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.2);
+  }
+
+  #note-input {
+    width: 100%;
+    min-height: 150px;
+    padding: 10px;
+    margin: 10px 0;
+    border: 1px solid #00bcd4;
+    border-radius: 5px;
+    background-color: #2c3e50;
+    color: #fff;
+    font-size: 1rem;
+    box-sizing: border-box;
+    resize: vertical;
+  }
+
+  #save-note-btn {
+    background-color: #00bcd4; /* Accent color */
+    border: none;
+    color: white;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 1rem;
+    transition: background-color 0.3s;
+    font-weight: bold;
+  }
+
+  #save-note-btn:hover {
+    background-color: #0097a7;
+  }
+
+  #notes-list-section {
+    width: 100%;
+    text-align: left;
+  }
+
+  #notes-list {
+    list-style: none;
+    padding: 0;
+  }
+
+  .note-item {
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 15px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    white-space: pre-wrap; /* Preserve formatting and wrap text */
+  }
+
+  .note-content {
+    flex-grow: 1;
+    margin-right: 15px;
+    color: #e0e0e0;
+  }
+
+  .delete-btn {
+    background-color: #f44336;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background-color 0.3s;
+    flex-shrink: 0;
+  }
+
+  .delete-btn:hover {
+    background-color: #d32f2f;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Note Taker</h1>
+  </header>
+  <main>
+    <section id="new-note-section">
+      <h2>Create New Note</h2>
+      <textarea id="note-input" placeholder="Type your note here..."></textarea>
+      <button id="save-note-btn">Save Note</button>
+    </section>
+
+    <section id="notes-list-section">
+      <h2>My Notes</h2>
+      <ul id="notes-list">
+        <!-- Notes will be inserted here by JavaScript -->
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'interactive_notes';
+    const noteInput = document.getElementById('note-input');
+    const saveNoteBtn = document.getElementById('save-note-btn');
+    const notesList = document.getElementById('notes-list');
+
+    let notes = [];
+
+    // --- Data Management Functions ---
+
+    function loadNotes() {
+        try {
+            const storedNotes = localStorage.getItem(STORAGE_KEY);
+            notes = storedNotes ? JSON.parse(storedNotes) : [];
+        } catch (e) {
+            console.error("Could not load notes from localStorage", e);
+            notes = [];
+        }
+    }
+
+    function saveNotes() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    }
+
+    function addNote(content) {
+        if (!content.trim()) return;
+
+        const newNote = {
+            id: Date.now(),
+            content: content.trim(),
+            timestamp: new Date().toLocaleString()
+        };
+        notes.unshift(newNote); // Add newest note to the top
+        saveNotes();
+        renderNotes();
+        noteInput.value = '';
+    }
+
+    function deleteNote(id) {
+        notes = notes.filter(note => note.id !== id);
+        saveNotes();
+        renderNotes();
+    }
+
+    // --- UI Rendering Functions ---
+
+    function renderNotes() {
+        notesList.innerHTML = '';
+        if (notes.length === 0) {
+            notesList.innerHTML = '<p style="color: #bbb; text-align: center;">No notes saved yet.</p>';
+            return;
+        }
+
+        notes.forEach(note => {
+            const li = document.createElement('li');
+            li.className = 'note-item';
+            
+            // Display timestamp and content
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'note-content';
+            
+            // Display content, handling potential multi-line input
+            const contentP = document.createElement('p');
+            contentP.textContent = note.content;
+            
+            const timestampSpan = document.createElement('small');
+            timestampSpan.style.display = 'block';
+            timestampSpan.style.marginTop = '5px';
+            timestampSpan.style.color = '#888';
+            timestampSpan.textContent = note.timestamp;
+
+
+            contentDiv.appendChild(contentP);
+            contentDiv.appendChild(timestampSpan);
+
+
+            const deleteButton = document.createElement('button');
+            deleteButton.className = 'delete-btn';
+            deleteButton.textContent = 'Delete';
+            deleteButton.onclick = () => deleteNote(note.id);
+
+            li.appendChild(contentDiv);
+            li.appendChild(deleteButton);
+            notesList.appendChild(li);
+        });
+    }
+
+    // --- Event Listeners and Initialization ---
+
+    saveNoteBtn.addEventListener('click', () => {
+        addNote(noteInput.value);
+    });
+
+    // Allow saving via Ctrl+Enter or Cmd+Enter
+    noteInput.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' && e.ctrlKey) || (e.key === 'Enter' && e.metaKey)) {
+            e.preventDefault();
+            addNote(noteInput.value);
+        }
+    });
+
+    // Initialize the app
+    loadNotes();
+    renderNotes();
+  </script>
+</body>
+</html>
